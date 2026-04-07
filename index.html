@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stellar Solutions • Hiring Calendar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    .calendar-day { height: 100px; }
+    .modal { animation: modalPop 0.3s ease-out; }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100">
+  <div class="flex h-screen">
+    <!-- Sidebar -->
+    <div class="w-64 bg-gray-900 border-r border-gray-800 flex flex-col">
+      <div class="p-6 border-b border-gray-800">
+        <h1 class="text-2xl font-bold flex items-center gap-2">
+          <i class="fa-solid fa-star text-yellow-400"></i>
+          Stellar Solutions
+        </h1>
+        <p class="text-blue-400 text-sm">Hiring Calendar</p>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1">
+        <button onclick="showTab(0)" class="tab-btn w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 hover:bg-gray-800 active" id="tab-0">
+          <i class="fa-solid fa-gauge"></i> Dashboard
+        </button>
+        <button onclick="showTab(1)" class="tab-btn w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 hover:bg-gray-800" id="tab-1">
+          <i class="fa-solid fa-users"></i> Applicants
+        </button>
+        <button onclick="showTab(2)" class="tab-btn w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 hover:bg-gray-800" id="tab-2">
+          <i class="fa-solid fa-calendar"></i> Calendar
+        </button>
+        <button onclick="showTab(3)" class="tab-btn w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 hover:bg-gray-800" id="tab-3">
+          <i class="fa-solid fa-clock"></i> Interviews
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-gray-800 text-xs text-gray-500">
+        Built for Stellar Solutions by Grok<br>
+        All data saved locally in your browser
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 overflow-auto">
+
+      <!-- TAB 0: Dashboard -->
+      <div id="content-0" class="tab-content p-8">
+        <h2 class="text-3xl font-semibold mb-8">Welcome to Stellar Hiring</h2>
+        <div class="grid grid-cols-4 gap-6">
+          <div class="bg-gray-900 rounded-3xl p-6">
+            <p class="text-gray-400 text-sm">Total Applicants</p>
+            <p id="stat-total" class="text-5xl font-bold text-white mt-2">0</p>
+          </div>
+          <div class="bg-gray-900 rounded-3xl p-6">
+            <p class="text-gray-400 text-sm">Pending Review</p>
+            <p id="stat-pending" class="text-5xl font-bold text-amber-400 mt-2">0</p>
+          </div>
+          <div class="bg-gray-900 rounded-3xl p-6">
+            <p class="text-gray-400 text-sm">Interviews Scheduled</p>
+            <p id="stat-interviews" class="text-5xl font-bold text-blue-400 mt-2">0</p>
+          </div>
+          <div class="bg-gray-900 rounded-3xl p-6">
+            <p class="text-gray-400 text-sm">Hired This Month</p>
+            <p id="stat-hired" class="text-5xl font-bold text-green-400 mt-2">0</p>
+          </div>
+        </div>
+        <button onclick="loadDemoData()" class="mt-8 px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-2xl flex items-center gap-2">
+          <i class="fa-solid fa-magic"></i> Load Demo Data (for testing)
+        </button>
+      </div>
+
+      <!-- TAB 1: Applicants -->
+      <div id="content-1" class="tab-content hidden p-8">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-3xl font-semibold">Applicants</h2>
+          <div class="flex gap-3">
+            <button onclick="showImportModal()" class="px-5 py-3 bg-gray-800 hover:bg-gray-700 rounded-2xl flex items-center gap-2">
+              <i class="fa-solid fa-file-import"></i> Import CSV from ZipRecruiter
+            </button>
+            <button onclick="showAddApplicantModal()" class="px-5 py-3 bg-blue-600 hover:bg-blue-700 rounded-2xl flex items-center gap-2">
+              <i class="fa-solid fa-plus"></i> Add Applicant
+            </button>
+          </div>
+        </div>
+
+        <input id="applicant-search" type="text" placeholder="Search applicants..."
+               class="w-full bg-gray-900 border border-gray-700 rounded-2xl px-5 py-4 mb-6 focus:outline-none focus:border-blue-500"
+               onkeyup="filterApplicants()">
+
+        <table class="w-full bg-gray-900 rounded-3xl overflow-hidden">
+          <thead>
+            <tr class="border-b border-gray-800">
+              <th class="text-left p-6">Name</th>
+              <th class="text-left p-6">Email</th>
+              <th class="text-left p-6">Phone</th>
+              <th class="text-left p-6">Position</th>
+              <th class="text-left p-6">Status</th>
+              <th class="text-left p-6">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="applicants-table" class="divide-y divide-gray-800"></tbody>
+        </table>
+      </div>
+
+      <!-- TAB 2: Calendar -->
+      <div id="content-2" class="tab-content hidden p-8">
+        <div class="flex justify-between mb-6">
+          <h2 class="text-3xl font-semibold">Interview Calendar</h2>
+          <div class="flex items-center gap-4">
+            <button onclick="prevMonth()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-2xl"><i class="fa-solid fa-chevron-left"></i></button>
+            <div id="month-title" class="text-2xl font-medium w-56 text-center"></div>
+            <button onclick="nextMonth()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-2xl"><i class="fa-solid fa-chevron-right"></i></button>
+            <button onclick="scheduleFromCalendar()" class="px-5 py-3 bg-blue-600 hover:bg-blue-700 rounded-2xl flex items-center gap-2">
+              <i class="fa-solid fa-plus"></i> Schedule Interview
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-gray-900 rounded-3xl p-6">
+          <table id="calendar-grid" class="w-full text-center"></table>
+        </div>
+      </div>
+
+      <!-- TAB 3: Interviews -->
+      <div id="content-3" class="tab-content hidden p-8">
+        <h2 class="text-3xl font-semibold mb-6">Scheduled Interviews</h2>
+        <div id="interviews-list" class="space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <!-- Import CSV Modal -->
+  <div id="import-modal" onclick="if(event.target===this)hideModal()" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-gray-900 rounded-3xl p-8 w-[600px] modal">
+      <h3 class="text-2xl font-semibold mb-4">Import ZipRecruiter CSV</h3>
+      <textarea id="csv-textarea" rows="8" class="w-full bg-gray-800 border border-gray-700 rounded-2xl p-5 font-mono text-sm" placeholder="Paste your entire CSV here..."></textarea>
+      <div class="flex gap-3 mt-6">
+        <button onclick="importCSV()" class="flex-1 py-4 bg-blue-600 hover:bg-blue-700 rounded-2xl">Import Applicants</button>
+        <button onclick="hideModal()" class="flex-1 py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Applicant Modal -->
+  <div id="add-applicant-modal" onclick="if(event.target===this)hideModal()" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-gray-900 rounded-3xl p-8 w-[500px] modal">
+      <h3 class="text-2xl font-semibold mb-6">Add New Applicant</h3>
+      <input id="new-name" type="text" placeholder="Full Name" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-4">
+      <input id="new-email" type="email" placeholder="Email Address" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-4">
+      <input id="new-phone" type="tel" placeholder="Phone Number" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-4">
+      <input id="new-position" type="text" placeholder="Position Applied For" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-6">
+      <div class="flex gap-3">
+        <button onclick="addApplicant()" class="flex-1 py-4 bg-blue-600 hover:bg-blue-700 rounded-2xl">Add Applicant</button>
+        <button onclick="hideModal()" class="flex-1 py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schedule Interview Modal -->
+  <div id="schedule-modal" onclick="if(event.target===this)hideModal()" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-gray-900 rounded-3xl p-8 w-[520px] modal">
+      <h3 class="text-2xl font-semibold mb-6">Schedule Interview</h3>
+      <select id="schedule-applicant" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-4"></select>
+      <input id="schedule-date" type="date" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-4">
+      <input id="schedule-time" type="time" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-4">
+      <select id="schedule-interviewer" class="w-full bg-gray-800 border border-gray-700 rounded-2xl px-5 py-4 mb-6">
+        <option value="Saleh Salem">Saleh Salem (you)</option>
+        <option value="HR Manager">HR Manager</option>
+        <option value="Technical Lead">Technical Lead</option>
+        <option value="CEO">CEO</option>
+      </select>
+      <textarea id="schedule-notes" placeholder="Notes / Interview type (phone / video / in-person)" rows="3" class="w-full bg-gray-800 border border-gray-700 rounded-2xl p-5 mb-6"></textarea>
+      <div class="flex gap-3">
+        <button onclick="saveInterview()" class="flex-1 py-4 bg-blue-600 hover:bg-blue-700 rounded-2xl">Schedule Interview</button>
+        <button onclick="hideModal()" class="flex-1 py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tailwind
+    function initTailwind() {
+      tailwind.config = { content: ["./**/*"], theme: { extend: {} } }
+    }
+
+    // Data
+    let applicants = []
+    let interviews = []
+    let currentMonth = new Date().getMonth()
+    let currentYear = new Date().getFullYear()
+
+    // Load / Save
+    function loadData() {
+      const savedApplicants = localStorage.getItem('stellar_applicants')
+      const savedInterviews = localStorage.getItem('stellar_interviews')
+      if (savedApplicants) applicants = JSON.parse(savedApplicants)
+      if (savedInterviews) interviews = JSON.parse(savedInterviews)
+    }
+    function saveData() {
+      localStorage.setItem('stellar_applicants', JSON.stringify(applicants))
+      localStorage.setItem('stellar_interviews', JSON.stringify(interviews))
+    }
+
+    // Demo data
+    function loadDemoData() {
+      if (applicants.length > 0 && !confirm('This will overwrite existing data. Continue?')) return
+      applicants = [
+        {id: 1, name: "Alex Rivera", email: "alex.r@proton.me", phone: "(312) 555-0198", position: "Software Engineer", status: "New", appliedDate: "2026-04-02"},
+        {id: 2, name: "Jordan Patel", email: "jordan.patel@gmail.com", phone: "(773) 555-2244", position: "Marketing Specialist", status: "Reviewed", appliedDate: "2026-04-03"},
+        {id: 3, name: "Taylor Kim", email: "taylor.kim@outlook.com", phone: "(312) 555-8877", position: "Product Manager", status: "Interview Scheduled", appliedDate: "2026-04-04"}
+      ]
+      interviews = [
+        {id: 101, applicantId: 3, date: "2026-04-10", time: "10:00", interviewer: "Saleh Salem", notes: "30-min Zoom - Product Manager role"}
+      ]
+      saveData()
+      alert("✅ Demo data loaded! Explore the tabs.")
+      renderAll()
+      hideModal()
+    }
+
+    // Render functions
+    function renderAll() {
+      renderDashboard()
+      renderApplicants()
+      renderCalendar()
+      renderInterviews()
+    }
+
+    function renderDashboard() {
+      document.getElementById('stat-total').textContent = applicants.length
+      const pending = applicants.filter(a => a.status === 'New' || a.status === 'Reviewed').length
+      document.getElementById('stat-pending').textContent = pending
+      const scheduled = interviews.length
+      document.getElementById('stat-interviews').textContent = scheduled
+      const hired = applicants.filter(a => a.status === 'Hired').length
+      document.getElementById('stat-hired').textContent = hired
+    }
+
+    function renderApplicants(filtered = null) {
+      const tbody = document.getElementById('applicants-table')
+      tbody.innerHTML = ''
+      const list = filtered || applicants
+      list.forEach(ap => {
+        const tr = document.createElement('tr')
+        tr.className = 'hover:bg-gray-800 transition-colors'
+        tr.innerHTML = `
+          <td class="p-6 font-medium">${ap.name}</td>
+          <td class="p-6">${ap.email}</td>
+          <td class="p-6">${ap.phone}</td>
+          <td class="p-6">${ap.position}</td>
+          <td class="p-6">
+            <select onchange="updateStatus(${ap.id}, this.value)" class="bg-gray-800 text-sm rounded-xl px-3 py-1 border border-gray-700">
+              <option value="New" ${ap.status==='New'?'selected':''}>New</option>
+              <option value="Reviewed" ${ap.status==='Reviewed'?'selected':''}>Reviewed</option>
+              <option value="Interview Scheduled" ${ap.status==='Interview Scheduled'?'selected':''}>Interview Scheduled</option>
+              <option value="Interviewed" ${ap.status==='Interviewed'?'selected':''}>Interviewed</option>
+              <option value="Offer Sent" ${ap.status==='Offer Sent'?'selected':''}>Offer Sent</option>
+              <option value="Hired" ${ap.status==='Hired'?'selected':''}>Hired</option>
+              <option value="Rejected" ${ap.status==='Rejected'?'selected':''}>Rejected</option>
+            </select>
+          </td>
+          <td class="p-6">
+            <button onclick="scheduleInterviewForApplicant(${ap.id})" class="text-blue-400 hover:text-blue-300 mr-4">
+              <i class="fa-solid fa-calendar"></i>
+            </button>
+            <button onclick="deleteApplicant(${ap.id})" class="text-red-400 hover:text-red-300">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        `
+        tbody.appendChild(tr)
+      })
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-12 text-center text-gray-500">No applicants yet. Import from ZipRecruiter or add manually!</td></tr>`
+      }
+    }
+
+    function filterApplicants() {
+      const term = document.getElementById('applicant-search').value.toLowerCase().trim()
+      if (!term) return renderApplicants()
+      const filtered = applicants.filter(a =>
+        a.name.toLowerCase().includes(term) ||
+        (a.email && a.email.toLowerCase().includes(term)) ||
+        (a.position && a.position.toLowerCase().includes(term))
+      )
+      renderApplicants(filtered)
+    }
+
+    function updateStatus(id, status) {
+      const ap = applicants.find(a => a.id === id)
+      if (ap) {
+        ap.status = status
+        saveData()
+        renderAll()
+      }
+    }
+
+    function deleteApplicant(id) {
+      if (!confirm('Delete this applicant?')) return
+      applicants = applicants.filter(a => a.id !== id)
+      interviews = interviews.filter(i => i.applicantId !== id)
+      saveData()
+      renderAll()
+    }
+
+    // Calendar
+    function renderCalendar() {
+      const title = document.getElementById('month-title')
+      const months = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+      title.textContent = `${months[currentMonth]} ${currentYear}`
+
+      const grid = document.getElementById('calendar-grid')
+      grid.innerHTML = `
+        <thead>
+          <tr class="text-gray-400 text-sm">
+            <th class="p-3">Sun</th><th class="p-3">Mon</th><th class="p-3">Tue</th><th class="p-3">Wed</th>
+            <th class="p-3">Thu</th><th class="p-3">Fri</th><th class="p-3">Sat</th>
+          </tr>
+        </thead>
+        <tbody id="calendar-body" class="text-sm"></tbody>
+      `
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay()
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
+
+      let html = '<tr>'
+      // Empty cells
+      for (let i = 0; i < firstDay; i++) html += `<td class="calendar-day border border-gray-800"></td>`
+
+      const today = new Date()
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`
+        const dayInterviews = interviews.filter(i => i.date === dateStr).length
+
+        const isToday = dateStr === todayStr ? 'bg-blue-600 text-white' : ''
+
+        html += `
+          <td onclick="clickCalendarDay('${dateStr}')" class="calendar-day border border-gray-800 hover:bg-gray-800 transition-colors cursor-pointer p-2 align-top ${isToday}">
+            <div class="flex justify-between">
+              <span class="font-medium">${day}</span>
+              ${dayInterviews ? `<span class="text-xs bg-blue-500 text-white px-2 rounded-full">${dayInterviews}</span>` : ''}
+            </div>
+          </td>`
+
+        if ((firstDay + day) % 7 === 0) html += '</tr><tr>'
+      }
+      html += '</tr>'
+      document.getElementById('calendar-body').innerHTML = html
+    }
+
+    function prevMonth() {
+      currentMonth--
+      if (currentMonth < 0) { currentMonth = 11; currentYear-- }
+      renderCalendar()
+    }
+    function nextMonth() {
+      currentMonth++
+      if (currentMonth > 11) { currentMonth = 0; currentYear++ }
+      renderCalendar()
+    }
+
+    function clickCalendarDay(dateStr) {
+      const dayInterviews = interviews.filter(i => i.date === dateStr)
+      if (dayInterviews.length > 0) {
+        let msg = `Interviews on ${dateStr}:\n`
+        dayInterviews.forEach(int => {
+          const ap = applicants.find(a => a.id === int.applicantId)
+          msg += `- ${int.time} with ${ap ? ap.name : 'Unknown'} (${int.interviewer})\n`
+        })
+        alert(msg)
+      } else {
+        if (confirm(`No interviews on ${dateStr}. Schedule one now?`)) {
+          scheduleFromCalendar(dateStr)
+        }
+      }
+    }
+
+    function scheduleFromCalendar(preDate = null) {
+      const modal = document.getElementById('schedule-modal')
+      document.getElementById('schedule-date').value = preDate || ''
+      populateApplicantDropdown()
+      modal.classList.remove('hidden')
+      modal.classList.add('flex')
+    }
+
+    // Interviews tab
+    function renderInterviews() {
+      const container = document.getElementById('interviews-list')
+      container.innerHTML = ''
+      // Sort by date
+      const sorted = [...interviews].sort((a,b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time))
+
+      sorted.forEach(int => {
+        const ap = applicants.find(a => a.id === int.applicantId)
+        const div = document.createElement('div')
+        div.className = 'bg-gray-900 rounded-3xl p-6 flex justify-between items-center'
+        div.innerHTML = `
+          <div>
+            <div class="font-semibold">${ap ? ap.name : 'Applicant'} • ${int.time} on ${int.date}</div>
+            <div class="text-gray-400 text-sm">with ${int.interviewer} • ${int.notes}</div>
+          </div>
+          <button onclick="deleteInterview(${int.id});" class="text-red-400 hover:text-red-300 px-5 py-2">Cancel</button>
+        `
+        container.appendChild(div)
+      })
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="bg-gray-900 rounded-3xl p-12 text-center text-gray-500">No interviews scheduled yet.<br>Go to Calendar or Applicants to schedule one!</div>`
+      }
+    }
+
+    function deleteInterview(id) {
+      if (!confirm('Cancel this interview?')) return
+      interviews = interviews.filter(i => i.id !== id)
+      saveData()
+      renderAll()
+    }
+
+    // Modals helpers
+    function hideModal() {
+      document.querySelectorAll('.fixed').forEach(m => {
+        m.classList.add('hidden')
+        m.classList.remove('flex')
+      })
+    }
+
+    function showImportModal() {
+      document.getElementById('import-modal').classList.remove('hidden')
+      document.getElementById('import-modal').classList.add('flex')
+    }
+
+    function importCSV() {
+      const csv = document.getElementById('csv-textarea').value.trim()
+      if (!csv) return alert("Paste your CSV first!")
+
+      const lines = csv.split('\n')
+      const headers = lines[0].toLowerCase().split(',').map(h => h.trim().replace(/"/g,''))
+
+      const newApplicants = lines.slice(1).map(line => {
+        if (!line.trim()) return null
+        const values = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''))
+        let ap = {
+          id: Date.now() + Math.random(),
+          status: 'New',
+          appliedDate: new Date().toISOString().split('T')[0]
+        }
+
+        headers.forEach((header, i) => {
+          const val = values[i] || ''
+          if (header.includes('name')) ap.name = val
+          else if (header.includes('email')) ap.email = val
+          else if (header.includes('phone')) ap.phone = val
+          else if (header.includes('job') || header.includes('title') || header.includes('position')) ap.position = val
+          else if (header.includes('date') || header.includes('applied')) ap.appliedDate = val
+        })
+
+        if (!ap.name) ap.name = `Applicant ${applicants.length + 1}`
+        return ap
+      }).filter(Boolean)
+
+      applicants = [...applicants, ...newApplicants]
+      saveData()
+      hideModal()
+      renderAll()
+      alert(`✅ Imported ${newApplicants.length} applicants from ZipRecruiter!`)
+    }
+
+    function showAddApplicantModal() {
+      document.getElementById('add-applicant-modal').classList.remove('hidden')
+      document.getElementById('add-applicant-modal').classList.add('flex')
+    }
+
+    function addApplicant() {
+      const name = document.getElementById('new-name').value.trim()
+      if (!name) return alert("Name is required")
+
+      const applicant = {
+        id: Date.now(),
+        name: name,
+        email: document.getElementById('new-email').value.trim() || '',
+        phone: document.getElementById('new-phone').value.trim() || '',
+        position: document.getElementById('new-position').value.trim() || 'General',
+        status: 'New',
+        appliedDate: new Date().toISOString().split('T')[0]
+      }
+
+      applicants.push(applicant)
+      saveData()
+      hideModal()
+      renderAll()
+      // Clear fields
+      document.getElementById('new-name').value = ''
+      document.getElementById('new-email').value = ''
+      document.getElementById('new-phone').value = ''
+      document.getElementById('new-position').value = ''
+    }
+
+    function populateApplicantDropdown() {
+      const select = document.getElementById('schedule-applicant')
+      select.innerHTML = `<option value="">Select applicant...</option>`
+      applicants.forEach(ap => {
+        const opt = document.createElement('option')
+        opt.value = ap.id
+        opt.textContent = `${ap.name} – ${ap.position}`
+        select.appendChild(opt)
+      })
+    }
+
+    function scheduleInterviewForApplicant(applicantId) {
+      const modal = document.getElementById('schedule-modal')
+      populateApplicantDropdown()
+      document.getElementById('schedule-applicant').value = applicantId
+      modal.classList.remove('hidden')
+      modal.classList.add('flex')
+    }
+
+    function saveInterview() {
+      const applicantId = parseFloat(document.getElementById('schedule-applicant').value)
+      if (!applicantId) return alert("Please select an applicant")
+
+      const date = document.getElementById('schedule-date').value
+      const time = document.getElementById('schedule-time').value
+      const interviewer = document.getElementById('schedule-interviewer').value
+      const notes = document.getElementById('schedule-notes').value.trim()
+
+      if (!date || !time) return alert("Date and time are required")
+
+      const interview = {
+        id: Date.now(),
+        applicantId: applicantId,
+        date: date,
+        time: time,
+        interviewer: interviewer,
+        notes: notes || 'No notes'
+      }
+
+      interviews.push(interview)
+      saveData()
+      hideModal()
+      renderAll()
+      alert("✅ Interview scheduled!")
+    }
+
+    // Tab switching
+    function showTab(n) {
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'))
+      document.getElementById(`content-${n}`).classList.remove('hidden')
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active', 'bg-gray-800'))
+      document.getElementById(`tab-${n}`).classList.add('active', 'bg-gray-800')
+    }
+
+    // Initialize
+    window.onload = function() {
+      initTailwind()
+      loadData()
+      renderAll()
+      // Show dashboard first
+      showTab(0)
+      console.log('%c✅ Stellar Solutions Hiring Calendar ready!', 'color:#22d3ee; font-size:18px')
+    }
+  </script>
+</body>
+</html>
